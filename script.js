@@ -29,6 +29,7 @@ document.addEventListener('DOMContentLoaded', () => {
   document.getElementById('clear-cart-btn').addEventListener('click', clearCart);
   loadProducts();
   document.querySelectorAll('input[name="delivery"]').forEach(r => r.addEventListener('change', renderOrderSummary));
+  document.getElementById('submit-order-btn').addEventListener('click', submitOrder);
 });
 
 
@@ -197,4 +198,61 @@ function renderOrderSummary() {
     <div>Скидка: ${s.discountPercent}% (−${formatMoney(s.discountAmount)})</div>
     <div>Доставка: ${formatMoney(s.deliveryCost)}</div>
     <div>Итого: <strong>${formatMoney(s.totalPrice)}</strong></div>`;
+}
+
+
+let operationPending = false;
+
+async function submitOrder() {
+  if (operationPending) return;
+  if (Object.keys(activeSelection).length === 0) {
+    showStatus('Нельзя оформить пустой заказ.');
+    return;
+  }
+  const deliveryFlag =
+    document.querySelector('input[name="delivery"]:checked').value === 'delivery';
+  const s = calculateSummary(activeSelection, deliveryFlag);
+  const payload = {
+    items: s.items.map(i => ({ id: i.id, quantity: i.quantity })),
+    delivery: deliveryFlag,
+    totalPrice: s.totalPrice,
+    createdAt: new Date().toISOString()
+  };
+  operationPending = true;
+  setUIBlocked(true);
+  showStatus('Отправка заказа...');
+  try {
+    const response = await window.apiFetch('/orders', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload)
+    });
+    if (!response.ok) {
+      const err = await response.json().catch(() => ({}));
+      throw new Error(err.error || 'Ошибка оформления заказа');
+    }
+    s.items.forEach(i => {
+      const p = products.find(x => x.id === i.id);
+      if (p) p.stock -= i.quantity;
+    });
+    activeSelection = {};
+    updateAll();
+    showStatus('Заказ успешно оформлен!');
+  } catch (error) {
+    showStatus('Ошибка: ' + error.message);
+  } finally {
+    operationPending = false;
+    setUIBlocked(false);
+    updateAll();
+  }
+}
+
+function setUIBlocked(blocked) {
+  document.querySelectorAll(
+    '#catalog-list button, #cart-list button, #clear-cart-btn, #submit-order-btn, input[name="delivery"]'
+  ).forEach(el => { el.disabled = blocked; });
+}
+
+function showStatus(message) {
+  document.getElementById('order-status').textContent = message;
 }
