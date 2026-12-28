@@ -13,17 +13,24 @@
     </section>
 
     <section id="catalog-section">
-    <h2>Каталог товаров</h2>
-    <div>
-        <input type="text" id="search-input" placeholder="Поиск по наименованию...">
-        <select id="category-filter"><option value="">Все категории</option></select>
-        <select id="sort-select">
-            <option value="">Без сортировки</option>
-            <option value="asc">По возрастанию цены</option>
-            <option value="desc">По убыванию цены</option>
-        </select>
-    </div>
-  </section>
+        <h2>Каталог товаров</h2>
+        <div>
+            <input type="text" id="search-input" placeholder="Поиск по наименованию...">
+            <select id="category-filter"><option value="">Все категории</option></select>
+            <select id="sort-select">
+                <option value="">Без сортировки</option>
+                <option value="asc">По возрастанию цены</option>
+                <option value="desc">По убыванию цены</option>
+            </select>
+        </div>
+    </section>
+
+    <section id="cart-section">
+        <h2>Корзина</h2>
+        <div id="cart-info"></div>
+        <div id="cart-list"></div>
+        <button id="clear-cart-btn">Очистить корзину</button>
+    </section>
 
     <script src="api-13.js"></script>
     <script src="script.js"></script>
