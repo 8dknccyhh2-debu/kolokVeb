@@ -189,7 +189,7 @@ function calculateSummary(selection, deliveryFlag) {
 function renderOrderSummary() {
   const deliveryFlag =
     document.querySelector('input[name="delivery"]:checked').value === 'delivery';
-  const s = calculateSummary(activeSelection, deliveryFlag);
+  const s = calculateSummary(cart, deliveryFlag);
   const c = document.getElementById('order-summary');
   if (s.items.length === 0) { c.innerHTML = '<p>Добавьте товары в корзину.</p>'; return; }
   c.innerHTML = `
@@ -205,13 +205,13 @@ let operationPending = false;
 
 async function submitOrder() {
   if (operationPending) return;
-  if (Object.keys(activeSelection).length === 0) {
+  if (Object.keys(cart).length === 0) {
     showStatus('Нельзя оформить пустой заказ.');
     return;
   }
   const deliveryFlag =
     document.querySelector('input[name="delivery"]:checked').value === 'delivery';
-  const s = calculateSummary(activeSelection, deliveryFlag);
+  const s = calculateSummary(cart, deliveryFlag);
   const payload = {
     items: s.items.map(i => ({ id: i.id, quantity: i.quantity })),
     delivery: deliveryFlag,
@@ -235,7 +235,7 @@ async function submitOrder() {
       const p = products.find(x => x.id === i.id);
       if (p) p.stock -= i.quantity;
     });
-    activeSelection = {};
+    cart = {};
     updateAll();
     showStatus('Заказ успешно оформлен!');
   } catch (error) {
