@@ -32,6 +32,17 @@
         <button id="clear-cart-btn">Очистить корзину</button>
     </section>
 
+    <section id="order-summary-section">
+        <h2>Оформление заказа</h2>
+        <div id="order-summary"></div>
+        <div>
+            <label><input type="radio" name="delivery" value="pickup" checked> Самовывоз</label>
+            <label><input type="radio" name="delivery" value="delivery"> Доставка (350 ₽)</label>
+        </div>
+        <button id="submit-order-btn">Оформить заказ</button>
+        <div id="order-status"></div>
+    </section>
+
     <script src="api-13.js"></script>
     <script src="script.js"></script>
 </body>

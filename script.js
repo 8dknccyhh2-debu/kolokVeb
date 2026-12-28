@@ -10,6 +10,10 @@ async function loadProducts() {
     document.getElementById('summary-content').textContent =
       'Ошибка загрузки данных: ' + error.message;
   }
+    buildCategoryOptions();
+    renderCatalog();
+    renderCart();
+    renderOrderSummary();
 }
 
 function renderWarehouseSummary() {
@@ -21,7 +25,11 @@ function renderWarehouseSummary() {
     <p>Общая стоимость товаров на складе: <strong>${totalCost.toFixed(2)} ₽</strong></p>`;
 }
 
-document.addEventListener('DOMContentLoaded', loadProducts);
+document.addEventListener('DOMContentLoaded', () => {
+  document.getElementById('clear-cart-btn').addEventListener('click', clearCart);
+  loadProducts();
+  document.querySelectorAll('input[name="delivery"]').forEach(r => r.addEventListener('change', renderOrderSummary));
+});
 
 
 function buildCategoryOptions() {
@@ -65,6 +73,25 @@ function renderCatalog() {
   list.forEach(product => {
     const status = stockStatus(product.stock);
     const card = document.createElement('div');
+    const inCart = activeSelection[product.id] || 0;
+    const canAdd = product.stock - inCart > 0;
+    card.innerHTML = `
+      <p>
+        <strong>${product.title}</strong> — ${product.category} —
+        ${product.price.toFixed(2)} ₽ — на складе: ${product.stock} шт. —
+        <span class="${status.cls}">${status.label}</span> —
+        в корзине: ${inCart}
+        <button ${!canAdd ? 'disabled' : ''}>Добавить</button>
+      </p>`;
+    card.querySelector('button').onclick = () => addToCart(product.id);
+    container.appendChild(card);
+  });
+}
+
+  container.innerHTML = '';
+  list.forEach(product => {
+    const status = stockStatus(product.stock);
+    const card = document.createElement('div');
     card.innerHTML = `
       <p>
         <strong>${product.title}</strong> — ${product.category} —
@@ -73,7 +100,7 @@ function renderCatalog() {
       </p>`;
     container.appendChild(card);
   });
-}
+
 
 
 let activeSelection = {};
@@ -130,4 +157,44 @@ function updateAll() {
   renderWarehouseSummary();
   renderCatalog();
   renderCart();
+  renderOrderSummary();
+}
+
+
+function round2(v) { return Math.round(v * 100) / 100; }
+function formatMoney(v) { return v.toFixed(2).replace('.', ',') + ' ₽'; }
+
+function calculateSummary(selection, deliveryFlag) {
+  const items = Object.keys(selection).map(id => {
+    const p = products.find(x => x.id === Number(id));
+    const quantity = selection[id];
+    return { id: Number(id), title: p.title, price: p.price,
+             quantity, lineTotal: round2(p.price * quantity) };
+  });
+  const goodsTotal = round2(items.reduce((s, i) => s + i.lineTotal, 0));
+  let discountPercent = 0;
+  if (goodsTotal >= 10000) discountPercent = 15;
+  else if (goodsTotal >= 5000) discountPercent = 10;
+  else if (goodsTotal >= 2000) discountPercent = 5;
+  const discountAmount = round2(goodsTotal * discountPercent / 100);
+  const afterDiscount = round2(goodsTotal - discountAmount);
+  let deliveryCost = 0;
+  if (deliveryFlag) deliveryCost = afterDiscount >= 5000 ? 0 : 350;
+  const totalPrice = round2(afterDiscount + deliveryCost);
+  return { items, goodsTotal, discountPercent, discountAmount,
+           afterDiscount, deliveryCost, totalPrice };
+}
+
+function renderOrderSummary() {
+  const deliveryFlag =
+    document.querySelector('input[name="delivery"]:checked').value === 'delivery';
+  const s = calculateSummary(activeSelection, deliveryFlag);
+  const c = document.getElementById('order-summary');
+  if (s.items.length === 0) { c.innerHTML = '<p>Добавьте товары в корзину.</p>'; return; }
+  c.innerHTML = `
+    ${s.items.map(i => `<div>${i.title} × ${i.quantity} = ${formatMoney(i.lineTotal)}</div>`).join('')}
+    <div>Сумма товаров: <strong>${formatMoney(s.goodsTotal)}</strong></div>
+    <div>Скидка: ${s.discountPercent}% (−${formatMoney(s.discountAmount)})</div>
+    <div>Доставка: ${formatMoney(s.deliveryCost)}</div>
+    <div>Итого: <strong>${formatMoney(s.totalPrice)}</strong></div>`;
 }
